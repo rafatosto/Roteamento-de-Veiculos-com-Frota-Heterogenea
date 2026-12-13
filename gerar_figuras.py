@@ -73,20 +73,19 @@ def gerar_fig1():
 
     # Posição fracionária personalizada dos rótulos de distância para evitar colisões
     edge_label_pos = {
-        (0, 1): (0.55, (0.25, 0.12)),
-        (0, 2): (0.52, (0.0, -0.28)),
-        (0, 3): (0.55, (-0.25, 0.15)),
-        (0, 4): (0.58, (0.0, 0.28)),
-        (0, 5): (0.56, (-0.25, -0.18)),
+        (0, 1): (0.55, (0.28, 0.12)),
+        (0, 2): (0.52, (0.0, -0.32)),
+        (0, 3): (0.55, (-0.28, 0.15)),
+        (0, 4): (0.58, (0.0, 0.30)),
+        (0, 5): (0.56, (-0.28, -0.18)),
         (1, 2): (0.50, (0.35, 0.22)),
         (1, 3): (0.50, (0.0, 0.26)),
-        (1, 4): (0.30, (0.0, 0.25)),
-        (1, 5): (0.27, (0.32, -0.18)),
-        (2, 3): (0.28, (0.20, 0.25)),
-        (2, 4): (0.32, (0.0, -0.26)),
+        (1, 4): (0.30, (0.0, 0.28)),
+        (1, 5): (0.35, (0.32, -0.15)),
+        (2, 3): (0.28, (0.20, 0.28)),
         (2, 5): (0.52, (0.18, -0.28)),
         (3, 4): (0.50, (-0.35, 0.22)),
-        (3, 5): (0.50, (0.34, 0.0)),
+        (3, 5): (0.72, (0.32, 0.0)),
         (4, 5): (0.50, (-0.35, -0.22)),
     }
 
@@ -96,17 +95,27 @@ def gerar_fig1():
             xi, yi = COORDS[i]
             xj, yj = COORDS[j]
             is_depot_edge = (i == 0)
-            ax.plot(
-                [xi, xj], [yi, yj],
-                linestyle="-" if is_depot_edge else "--",
-                linewidth=1.3 if is_depot_edge else 0.95,
-                color="#64748B" if is_depot_edge else "#CBD5E1",
-                alpha=0.85 if is_depot_edge else 0.75,
-                zorder=2
-            )
-            t, (ox, oy) = edge_label_pos[(i, j)]
-            lx = xi + t * (xj - xi) + ox
-            ly = yi + t * (yj - yi) + oy
+            if (i, j) == (2, 4):
+                arc = patches.FancyArrowPatch(
+                    COORDS[4], COORDS[2],
+                    arrowstyle="-", linestyle="--", linewidth=0.95,
+                    color="#CBD5E1", alpha=0.8,
+                    connectionstyle="arc3,rad=0.28", zorder=2
+                )
+                ax.add_patch(arc)
+                lx, ly = -1.0, -2.15
+            else:
+                ax.plot(
+                    [xi, xj], [yi, yj],
+                    linestyle="-" if is_depot_edge else "--",
+                    linewidth=1.3 if is_depot_edge else 0.95,
+                    color="#64748B" if is_depot_edge else "#CBD5E1",
+                    alpha=0.85 if is_depot_edge else 0.75,
+                    zorder=2
+                )
+                t, (ox, oy) = edge_label_pos[(i, j)]
+                lx = xi + t * (xj - xi) + ox
+                ly = yi + t * (yj - yi) + oy
             ax.text(
                 lx, ly, f"{DIST[i][j]}",
                 fontsize=8.2 if not is_depot_edge else 8.8,
@@ -122,16 +131,16 @@ def gerar_fig1():
     # Caixa informativa da frota heterogênea e parâmetros
     fleet_text = (
         "Frota Heterogênea Disponível (K = {1, 2, 3})\n"
-        "──────────────────────────────────────────\n"
-        "• k = 1 (Van Leve):        Q₁ = 6  | FC₁ = R$ 60  | α₁ = R$ 2,00/km\n"
-        "• k = 2 (Caminhão Médio):  Q₂ = 10 | FC₂ = R$ 110 | α₂ = R$ 3,00/km\n"
-        "• k = 3 (Caminhão Pesado): Q₃ = 16 | FC₃ = R$ 210 | α₃ = R$ 4,50/km\n"
+        "───────────────────────────────────────────────────────────────\n"
+        "• k = 1 (Van Leve):        Q₁ = 6  | FC₁ = R$ 60,00  | α₁ = R$ 2,00/km\n"
+        "• k = 2 (Caminhão Médio):  Q₂ = 10 | FC₂ = R$ 110,00 | α₂ = R$ 3,00/km\n"
+        "• k = 3 (Caminhão Pesado): Q₃ = 16 | FC₃ = R$ 210,00 | α₃ = R$ 4,50/km\n"
         "Demanda total dos 5 clientes: ∑ qᵢ = 15 paletes | Arestas: dᵢⱼ (km)"
     )
     ax.text(
         0.985, 0.025, fleet_text, transform=ax.transAxes,
-        fontsize=8.8, fontfamily="DejaVu Sans Mono", color="#0F172A",
-        ha="right", va="bottom",
+        fontsize=8.5, fontfamily="DejaVu Sans Mono", color="#0F172A",
+        ha="right", va="bottom", multialignment="left", parse_math=False,
         bbox=dict(boxstyle="round,pad=0.5", facecolor="#F1F5F9", edgecolor="#94A3B8", linewidth=1.1),
         zorder=7
     )
@@ -207,11 +216,12 @@ def gerar_fig2(routes_h, obj_h, dist_h):
     # Legenda das rotas e resumo financeiro
     r1 = routes_h[1]
     r2 = routes_h[2]
+    fmt_br = lambda v: f"{v:.2f}".replace(".", ",")
     legend_elements = [
         Line2D([0], [0], color=colors[1], lw=3,
-               label=f"Veículo 1 (Van Leve): {' → '.join(map(str, r1['seq']))} | Carga: {r1['carga']}/6 | Dist: {r1['dist']} km | R$ {r1['total']:.2f}"),
+               label=f"Veículo 1 (Van Leve): {' → '.join(map(str, r1['seq']))} | Carga: {r1['carga']}/6 | Dist: {r1['dist']} km | R$ {fmt_br(r1['total'])}"),
         Line2D([0], [0], color=colors[2], lw=3,
-               label=f"Veículo 2 (Caminhão Médio): {' → '.join(map(str, r2['seq']))} | Carga: {r2['carga']}/10 | Dist: {r2['dist']} km | R$ {r2['total']:.2f}"),
+               label=f"Veículo 2 (Caminhão Médio): {' → '.join(map(str, r2['seq']))} | Carga: {r2['carga']}/10 | Dist: {r2['dist']} km | R$ {fmt_br(r2['total'])}"),
         Line2D([0], [0], color="#94A3B8", lw=1.5, linestyle="--",
                label="Veículo 3 (Caminhão Pesado): Não utilizado (economiza FC₃ = R$ 210,00)"),
     ]
@@ -222,13 +232,13 @@ def gerar_fig2(routes_h, obj_h, dist_h):
 
     summary_box = (
         f"Solução Comprovadamente Ótima (HiGHS, gap = 0,00%)\n"
-        f"Custo Total Z* = R$ {obj_h:.2f}  |  Distância Total = {dist_h} km\n"
+        f"Custo Total Z* = R$ {fmt_br(obj_h)}  |  Distância Total = {dist_h} km\n"
         f"Baseline Homogêneo (só k=3): R$ 358,50 (33 km) → Economia: R$ 96,50 (26,92%)"
     )
     ax.text(
         0.02, 0.975, summary_box, transform=ax.transAxes,
         fontsize=9.0, fontweight="bold", color="#0F172A",
-        ha="left", va="top",
+        ha="left", va="top", parse_math=False,
         bbox=dict(boxstyle="round,pad=0.45", facecolor="#ECFDF5", edgecolor="#10B981", linewidth=1.2),
         zorder=7
     )
